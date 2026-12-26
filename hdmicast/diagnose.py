@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 from .audio import default_sink, find_pactl, guess_capture_source, list_sinks, list_sources
+from .i18n import tr
 
 
 def _gtk_versions() -> dict:
@@ -32,12 +33,12 @@ def device_advice(device, mode: dict | None, demo: bool = False) -> list[tuple[s
     """Conseils (niveau, texte) pour la source vidéo sélectionnée."""
     tips: list[tuple[str, str]] = []
     if demo:
-        tips.append(("info", "Source de démonstration : mire SMPTE 1280×720 à 30 i/s + tonalité 330 Hz, sans matériel."))
-        tips.append(("info", "Pour la clé Firestick : débranchez la démo, choisissez le dongle USB puis « Mode optimal »."))
+        tips.append(("info", tr("Source de démonstration : mire SMPTE 1280×720 à 30 i/s + tonalité 330 Hz, sans matériel.")))
+        tips.append(("info", tr("Pour la clé Firestick : débranchez la démo, choisissez le dongle USB puis « Mode optimal ».")))
         return tips
     if device is None:
-        tips.append(("warn", "Aucun dongle de capture détecté. Branchez le dongle USB (HDMI → USB) puis actualisez."))
-        tips.append(("info", "En attendant, activez « Source de démonstration » pour tester le cadrage et le son."))
+        tips.append(("warn", tr("Aucun dongle de capture détecté. Branchez le dongle USB (HDMI → USB) puis actualisez.")))
+        tips.append(("info", tr("En attendant, activez « Source de démonstration » pour tester le cadrage et le son.")))
         return tips
 
     fourcc = (mode or {}).get("fourcc") or ""
@@ -50,33 +51,33 @@ def device_advice(device, mode: dict | None, demo: bool = False) -> list[tuple[s
     speed = device.usb_speed_mbps
 
     if speed is None:
-        tips.append(("info", "Débit USB inconnu (périphérique interne ou virtuel) : le mode retenu est celui annoncé par le pilote."))
+        tips.append(("info", tr("Débit USB inconnu (périphérique interne ou virtuel) : le mode retenu est celui annoncé par le pilote.")))
     elif device.is_usb2:
         if compressed:
-            tips.append(("good", f"Lien {device.speed_label} : MJPEG est le bon choix — le dongle compresse en matériel et GStreamer décode (jpegdec)."))
+            tips.append(("good", tr("Lien {} : MJPEG est le bon choix — le dongle compresse en matériel et GStreamer décode (jpegdec).").format(device.speed_label)))
             if w >= 1920 and h >= 1080 and fps >= 29:
-                tips.append(("good", "Full HD 1080p en MJPEG sur USB 2.0 : c'est le réglage recommandé pour un Firestick."))
+                tips.append(("good", tr("Full HD 1080p en MJPEG sur USB 2.0 : c'est le réglage recommandé pour un Firestick.")))
         else:
-            tips.append(("warn", f"Lien {device.speed_label} avec un format brut ({fourcc}) : au-delà de 720p le bus sature (images perdues, latence)."))
-            tips.append(("info", "Cliquez sur « Mode optimal » : MJPEG 1080p sera proposé si le dongle l'annonce."))
+            tips.append(("warn", tr("Lien {} avec un format brut ({}) : au-delà de 720p le bus sature (images perdues, latence).").format(device.speed_label, fourcc)))
+            tips.append(("info", tr("Cliquez sur « Mode optimal » : MJPEG 1080p sera proposé si le dongle l'annonce.")))
     elif device.is_usb3:
         if not compressed:
-            tips.append(("good", f"Lien {device.speed_label} : flux brut {fourcc} privilégié, aucun décodage → latence minimale."))
+            tips.append(("good", tr("Lien {} : flux brut {} privilégié, aucun décodage → latence minimale.").format(device.speed_label, fourcc)))
         else:
-            tips.append(("info", f"Lien {device.speed_label} : MJPEG retenu (le dongle n'annonce pas de format brut à cette résolution/cadence)."))
-            tips.append(("info", "Branchez le dongle sur un port USB 3 bleu et vérifiez qu'un câble USB 3 est utilisé pour débloquer le flux brut."))
+            tips.append(("info", tr("Lien {} : MJPEG retenu (le dongle n'annonce pas de format brut à cette résolution/cadence).").format(device.speed_label)))
+            tips.append(("info", tr("Branchez le dongle sur un port USB 3 bleu et vérifiez qu'un câble USB 3 est utilisé pour débloquer le flux brut.")))
 
     if w >= 3840:
-        tips.append(("warn", "4K (2160p) : très exigeant. Sur USB 2.0 c'est impossible ; sur USB 3, surveillez les images perdues."))
+        tips.append(("warn", tr("4K (2160p) : très exigeant. Sur USB 2.0 c'est impossible ; sur USB 3, surveillez les images perdues.")))
     elif w >= 1920 and fps >= 50:
-        tips.append(("good", "1080p60 : parfait pour une Firestick réglée en 1080p 60 Hz (Réglages → Affichage → Résolution)."))
+        tips.append(("good", tr("1080p60 : parfait pour une Firestick réglée en 1080p 60 Hz (Réglages → Affichage → Résolution).")))
 
     if speed is not None and device.is_usb2 and (w, h) == (1280, 720) and fps >= 29:
-        tips.append(("info", "Le 1080p n'est pas annoncé par le dongle : 720p est le maximum de ce périphérique en MJPEG."))
+        tips.append(("info", tr("Le 1080p n'est pas annoncé par le dongle : 720p est le maximum de ce périphérique en MJPEG.")))
     if speed is not None and device.is_usb2 and not compressed and w <= 1280:
-        tips.append(("info", "Astuce : sur USB 2.0, préférez le port arrière (direct carte mère) et évitez les concentrateurs USB."))
+        tips.append(("info", tr("Astuce : sur USB 2.0, préférez le port arrière (direct carte mère) et évitez les concentrateurs USB.")))
 
-    tips.append(("info", "Évitez les contenus protégés HDCP (Netflix, Prime Video…) : un dongle non HDCP affichera un écran noir."))
+    tips.append(("info", tr("Évitez les contenus protégés HDCP (Netflix, Prime Video…) : un dongle non HDCP affichera un écran noir.")))
     return tips
 
 
@@ -84,26 +85,26 @@ def audio_advice(enabled: bool, demo: bool, source_name: str, source_desc: str,
                  sink_desc: str, monitor_on: bool, delay_ms: int) -> list[tuple[str, str]]:
     tips: list[tuple[str, str]] = []
     if not enabled:
-        tips.append(("info", "Son désactivé : la vidéo est diffusée sans audio (aucun pipeline audio créé, latence minimale)."))
+        tips.append(("info", tr("Son désactivé : la vidéo est diffusée sans audio (aucun pipeline audio créé, latence minimale).")))
     elif demo:
-        tips.append(("info", "Démo : tonalité 330 Hz à faible niveau, envoyée vers la sortie choisie."))
+        tips.append(("info", tr("Démo : tonalité 330 Hz à faible niveau, envoyée vers la sortie choisie.")))
     elif not source_name:
-        tips.append(("warn", "Aucune source audio sélectionnée : la vidéo sera muette. Choisissez la source USB du dongle si elle existe."))
+        tips.append(("warn", tr("Aucune source audio sélectionnée : la vidéo sera muette. Choisissez la source USB du dongle si elle existe.")))
     else:
-        tips.append(("good", f"Source audio : {source_desc or source_name}."))
+        tips.append(("good", tr("Source audio : {}.").format(source_desc or source_name)))
         if "usb" in (source_name + " " + source_desc).lower():
-            tips.append(("good", "Source USB détectée : c'est l'audio HDMI embarqué dans le flux du dongle."))
+            tips.append(("good", tr("Source USB détectée : c'est l'audio HDMI embarqué dans le flux du dongle.")))
     if enabled:
         if monitor_on:
-            tips.append(("info", f"Écoute active (type OBS « Monitor and Output ») vers la sortie : {sink_desc or 'sortie par défaut'}."))
-            tips.append(("info", "Décochez « Écouter sur la sortie » pour couper le son sans arrêter le pipeline (type OBS « Monitor Off »)."))
+            tips.append(("info", tr("Écoute active (type OBS « Monitor and Output ») vers la sortie : {}.").format(sink_desc or tr("sortie par défaut"))))
+            tips.append(("info", tr("Décochez « Écouter sur la sortie » pour couper le son sans arrêter le pipeline (type OBS « Monitor Off »).")))
         else:
-            tips.append(("info", "Mode muet (type OBS « Monitor Off ») : l'audio est analysé mais pas envoyé à la sortie."))
+            tips.append(("info", tr("Mode muet (type OBS « Monitor Off ») : l'audio est analysé mais pas envoyé à la sortie.")))
         if abs(delay_ms) > 0:
-            sens = "retarde l'audio" if delay_ms > 0 else "avance l'audio"
-            tips.append(("info", f"Délai A/V : {delay_ms:+d} ms ({sens}) via identity ts-offset."))
+            sens = tr("retarde l'audio") if delay_ms > 0 else tr("avance l'audio")
+            tips.append(("info", tr("Délai A/V : {:+d} ms ({}) via identity ts-offset.").format(delay_ms, sens)))
         else:
-            tips.append(("info", "Délai A/V à 0 ms. Si le son est en avance/retard sur l'image, ajustez par pas de 10 ms."))
+            tips.append(("info", tr("Délai A/V à 0 ms. Si le son est en avance/retard sur l'image, ajustez par pas de 10 ms.")))
     return tips
 
 
@@ -120,86 +121,88 @@ def text_report(extra: dict | None = None) -> str:
     lines: list[str] = []
     add = lines.append
 
-    add("HDMI Cast — diagnostic")
+    add(tr("HDMI Cast — diagnostic"))
     add("=" * 60)
-    add(f"Python          : {sys.version.split()[0]} ({sys.executable})")
-    add(f"Système         : {platform.platform()}")
-    add(f"Session         : {os.environ.get('XDG_SESSION_TYPE', '?')} / {os.environ.get('XDG_CURRENT_DESKTOP', '?')}")
-    add(f"Wayland/X11     : WAYLAND_DISPLAY={os.environ.get('WAYLAND_DISPLAY', '—')} DISPLAY={os.environ.get('DISPLAY', '—')}")
+    add(tr("Python          : {} ({})").format(sys.version.split()[0], sys.executable))
+    add(tr("Système         : {}").format(platform.platform()))
+    add(tr("Session         : {} / {}").format(os.environ.get('XDG_SESSION_TYPE', '?'), os.environ.get('XDG_CURRENT_DESKTOP', '?')))
+    add(tr("Wayland/X11     : WAYLAND_DISPLAY={} DISPLAY={}").format(os.environ.get('WAYLAND_DISPLAY', '—'), os.environ.get('DISPLAY', '—')))
     vers = _gtk_versions()
-    add(f"GTK             : {vers.get('gtk', '?')}")
-    add(f"GStreamer       : {vers.get('gstreamer', '?')}")
-    add(f"Configuration   : {config_path()}")
+    add(tr("GTK             : {}").format(vers.get('gtk', '?')))
+    add(tr("GStreamer       : {}").format(vers.get('gstreamer', '?')))
+    add(tr("Configuration   : {}").format(config_path()))
 
     add("")
-    add("— GStreamer : éléments requis —")
+    add(tr("— GStreamer : éléments requis —"))
     miss = missing_elements()
     if miss:
-        add(f"  ✖ Manquants : {', '.join(miss)}")
+        add(tr("  ✖ Manquants : {}").format(', '.join(miss)))
     else:
-        add(f"  ✔ Tous présents ({len(REQUIRED_ELEMENTS)} éléments) : {', '.join(REQUIRED_ELEMENTS)}")
+        add(tr("  ✔ Tous présents ({} éléments) : {}").format(len(REQUIRED_ELEMENTS), ', '.join(REQUIRED_ELEMENTS)))
 
     add("")
     from .engine import RECORD_ELEMENTS, missing_record_elements
-    add("— Enregistrement (MKV vidéo JPEG + audio Vorbis) —")
+    add(tr("— Enregistrement (MKV vidéo JPEG + audio Vorbis) —"))
     miss_rec = missing_record_elements()
     if miss_rec:
-        add(f"  ✖ Indisponible — manquants : {', '.join(miss_rec)}")
-        add("      installez gstreamer1-plugins-base et gstreamer1-plugins-good")
+        add(tr("  ✖ Indisponible — manquants : {}").format(', '.join(miss_rec)))
+        add(tr("      installez gstreamer1-plugins-base et gstreamer1-plugins-good"))
     else:
-        add(f"  ✔ Disponible ({len(RECORD_ELEMENTS)} éléments) : {', '.join(RECORD_ELEMENTS)}")
+        add(tr("  ✔ Disponible ({} éléments) : {}").format(len(RECORD_ELEMENTS), ', '.join(RECORD_ELEMENTS)))
 
     add("")
-    add("— Périphériques de capture V4L2 (/dev/video*) —")
+    add(tr("— Périphériques de capture V4L2 (/dev/video*) —"))
     devices = scan_devices()
     if not devices:
-        add("  • Aucun périphérique de capture détecté (normal si le dongle n'est pas branché).")
+        add(tr("  • Aucun périphérique de capture détecté (normal si le dongle n'est pas branché)."))
     for d in devices:
-        add(f"  • {d.path} : {d.display_name}")
-        add(f"      pilote={d.driver or '?'} carte={d.card or '?'} bus={d.bus_info or '?'}")
-        add(f"      USB={d.usb_label} {d.speed_label} clé={d.key}")
+        add(tr("  • {} : {}").format(d.path, d.display_name))
+        add(tr("      pilote={} carte={} bus={}").format(d.driver or '?', d.card or '?', d.bus_info or '?'))
+        add(tr("      USB={} {} clé={}").format(d.usb_label, d.speed_label, d.key))
         for f in d.supported_formats():
-            add(f"      format {f.fourcc} ({f.label}) : {len(f.sizes)} résolutions — {f.summary()}")
+            add(tr("      format {} ({}) : {} résolutions — {}").format(f.fourcc, f.label, len(f.sizes), f.summary()))
         if not d.formats:
-            add("      aucun format lisible" + (f" ({d.error})" if d.error else ""))
+            add(tr("      aucun format lisible") + (f" ({d.error})" if d.error else ""))
         best = choose_optimal_mode(d)
-        add(f"      mode optimal : {best.label if best else '—'}" + (f" [{best.reason}]" if best else ""))
+        add(tr("      mode optimal : {}").format(best.label if best else '—') + (f" [{best.reason}]" if best else ""))
 
     add("")
-    add("— Audio (PulseAudio / PipeWire via pactl) —")
+    add(tr("— Audio (PulseAudio / PipeWire via pactl) —"))
     pactl = find_pactl()
-    add(f"  pactl : {pactl or 'ABSENT'}")
+    add(tr("  pactl : {}").format(pactl or tr("ABSENT")))
     sources = list_sources(include_monitors=False)
     sinks = list_sinks()
     if not sources:
-        add("  • Aucune source audio.")
+        add(tr("  • Aucune source audio."))
     for s in sources:
-        add(f"  source : {s.name} — {s.description}" + (" [USB]" if (s.bus or '').lower() == 'usb' else ""))
+        add(tr("  source : {} — {}").format(s.name, s.description) + (" [USB]" if (s.bus or '').lower() == 'usb' else ""))
     if not sinks:
-        add("  • Aucune sortie audio.")
+        add(tr("  • Aucune sortie audio."))
     for s in sinks:
-        add(f"  sortie : {s.name} — {s.description}")
+        add(tr("  sortie : {} — {}").format(s.name, s.description))
     if devices:
         guess = guess_capture_source(devices[0], sources)
-        add(f"  source devinée pour le dongle : {guess.name if guess else '—'}")
+        add(tr("  source devinée pour le dongle : {}").format(guess.name if guess else '—'))
     dflt = default_sink(sinks)
-    add(f"  sortie par défaut : {dflt.name if dflt else '—'}")
+    add(tr("  sortie par défaut : {}").format(dflt.name if dflt else '—'))
 
     add("")
-    add("— Utilitaires —")
+    add(tr("— Utilitaires —"))
     for tool in ("gst-inspect-1.0", "gst-launch-1.0", "ffmpeg", "v4l2-ctl", "wpctl", "pactl"):
-        add(f"  {tool:18s} : {shutil.which(tool) or 'absent'}")
+        add(tr("  {:18s} : {}").format(tool, shutil.which(tool) or tr("absent")))
 
     cfg = load_config()
     add("")
-    add("— Configuration actuelle —")
-    add(f"  démo={cfg.get('demo')} appareil={cfg.get('device_key') or '—'}")
-    add(f"  mode={cfg.get('mode')}")
-    add(f"  audio: activé={cfg.get('audio_enabled', True)} source={cfg.get('audio_source') or '—'} sortie={cfg.get('audio_sink') or '—'} écoute={cfg.get('audio_monitor')} volume={cfg.get('volume')} délai={cfg.get('audio_delay_ms')} ms")
+    add(tr("— Configuration actuelle —"))
+    add(tr("  démo={} appareil={}").format(cfg.get('demo'), cfg.get('device_key') or '—'))
+    add(tr("  mode={}").format(cfg.get('mode')))
+    add(tr("  audio: activé={} source={} sortie={} écoute={} volume={} délai={} ms").format(
+        cfg.get('audio_enabled', True), cfg.get('audio_source') or '—', cfg.get('audio_sink') or '—',
+        cfg.get('audio_monitor'), cfg.get('volume'), cfg.get('audio_delay_ms')))
 
     if extra:
         add("")
-        add("— Complément —")
+        add(tr("— Complément —"))
         for key, value in extra.items():
             add(f"  {key} : {value}")
     return "\n".join(lines)

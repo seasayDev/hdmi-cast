@@ -18,24 +18,27 @@ from .config import load_config  # noqa: E402
 TABS = ("source", "cadrage", "audio", "diagnostic")
 
 
+from .i18n import resolve_language, set_language, tr  # noqa: E402
+
+
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="hdmi-cast",
-        description="HDMI Cast — diffusez une clé HDMI (Firestick) branchée sur un dongle de capture USB, "
-                    "avec cadrage, son et plein écran sur l'écran HDMI.",
+        description=tr("HDMI Cast — diffusez une clé HDMI (Firestick) branchée sur un dongle de capture USB, "
+                       "avec cadrage, son et plein écran sur l'écran HDMI."),
     )
     p.add_argument("--version", action="version", version=f"HDMI Cast {__version__}")
-    p.add_argument("--demo", action="store_true", help="démarrer sur la source de démonstration (mire + tonalité)")
-    p.add_argument("--device", metavar="CHEMIN|CLÉ", help="choisir le dongle de capture (ex. /dev/video0 ou clé USB)")
-    p.add_argument("--fullscreen", action="store_true", help="ouvrir la fenêtre principale en plein écran")
-    p.add_argument("--projector", action="store_true", help="ouvrir directement l'écran de diffusion plein écran")
-    p.add_argument("--autostart", action="store_true", help="démarrer le flux dès l'ouverture")
-    p.add_argument("--tab", metavar="ONGLET", help="onglet initial : source, cadrage, audio, diagnostic ou 0-3")
-    p.add_argument("--config", metavar="FICHIER", help="utiliser un fichier de configuration alternatif")
-    p.add_argument("--diagnose", action="store_true", help="afficher le diagnostic complet en texte et quitter")
-    p.add_argument("--list-devices", action="store_true", help="lister les dongles de capture détectés et quitter")
-    p.add_argument("--snapshot", metavar="CHEMIN",
-                   help="capture PNG : un fichier .png (fenêtre) ou un dossier (série QA complète) puis quitter")
+    p.add_argument("--demo", action="store_true", help=tr("démarrer sur la source de démonstration (mire + tonalité)"))
+    p.add_argument("--device", metavar=tr("CHEMIN|CLÉ"), help=tr("choisir le dongle de capture (ex. /dev/video0 ou clé USB)"))
+    p.add_argument("--fullscreen", action="store_true", help=tr("ouvrir la fenêtre principale en plein écran"))
+    p.add_argument("--projector", action="store_true", help=tr("ouvrir directement l'écran de diffusion plein écran"))
+    p.add_argument("--autostart", action="store_true", help=tr("démarrer le flux dès l'ouverture"))
+    p.add_argument("--tab", metavar=tr("ONGLET"), help=tr("onglet initial : source, cadrage, audio, diagnostic ou 0-3"))
+    p.add_argument("--config", metavar=tr("FICHIER"), help=tr("utiliser un fichier de configuration alternatif"))
+    p.add_argument("--diagnose", action="store_true", help=tr("afficher le diagnostic complet en texte et quitter"))
+    p.add_argument("--list-devices", action="store_true", help=tr("lister les dongles de capture détectés et quitter"))
+    p.add_argument("--snapshot", metavar=tr("CHEMIN"),
+                   help=tr("capture PNG : un fichier .png (fenêtre) ou un dossier (série QA complète) puis quitter"))
     return p
 
 
@@ -54,21 +57,21 @@ def _print_devices() -> int:
 
     devs = scan_devices()
     if not devs:
-        print("Aucun dongle de capture V4L2 détecté.")
-        print("Branchez le dongle (HDMI → USB) puis relancez, ou utilisez --demo pour la mire de démonstration.")
+        print(tr("Aucun dongle de capture V4L2 détecté."))
+        print(tr("Branchez le dongle (HDMI → USB) puis relancez, ou utilisez --demo pour la mire de démonstration."))
         return 0
     sources = list_sources(include_monitors=False)
     for d in devs:
-        print(f"{d.path} : {d.display_name} — USB {d.usb_label} ({d.speed_label})")
-        print(f"  identité : {d.key}")
+        print(tr("{} : {} — USB {} ({})").format(d.path, d.display_name, d.usb_label, d.speed_label))
+        print(tr("  identité : {}").format(d.key))
         for f in d.supported_formats():
-            print(f"  format {f.fourcc} ({f.label}) : {f.summary()}")
+            print(tr("  format {} ({}) : {}").format(f.fourcc, f.label, f.summary()))
         best = choose_optimal_mode(d)
         if best:
-            print(f"  mode optimal : {best.label} — {best.reason}")
+            print(tr("  mode optimal : {} — {}").format(best.label, best.reason))
         guess = guess_capture_source(d, sources)
         if guess:
-            print(f"  source audio probable : {guess.name} ({guess.description})")
+            print(tr("  source audio probable : {} ({})").format(guess.name, guess.description))
     return 0
 
 
@@ -192,6 +195,18 @@ class HDMICastApplication(Gtk.Application):
 
 
 def main(argv: list[str] | None = None) -> int:
+    # langue : celle de la configuration si précisée, sinon langue du système
+    try:
+        from .config import load_config
+        cfg_path = None
+        if argv:
+            for i, a in enumerate(argv):
+                if a == "--config" and i + 1 < len(argv):
+                    cfg_path = argv[i + 1]
+                    break
+        set_language(resolve_language(load_config(cfg_path).get("language")))
+    except Exception:
+        set_language(resolve_language("auto"))
     args = _build_parser().parse_args(argv)
     args.tab = _parse_tab(args.tab)
 

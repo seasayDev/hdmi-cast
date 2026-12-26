@@ -142,7 +142,8 @@ def build_video_chain(spec: StreamSpec, record: bool = False) -> str:
     if spec.demo:
         fps = spec.fps
         fps_txt = f"{fps:.0f}" if abs(fps - round(fps)) < 0.01 else f"{fps:.2f}".replace(".", ",")
-        label = f"DÉMO Firestick · {w}×{h} @ {fps_txt} i/s"
+        from .i18n import tr
+        label = tr("DÉMO Firestick · {}×{} @ {} i/s").format(w, h, fps_txt)
         chain = [
             "videotestsrc is-live=true pattern=smpte",
             video_caps(spec),

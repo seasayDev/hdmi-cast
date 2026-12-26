@@ -20,6 +20,7 @@ HDMI Cast is a GTK 4 + GStreamer application built on lessons learned from OBS S
 - **Projector mode**: a decoration-free fullscreen window on the monitor of your choice (`--projector` for set-top-box style use), with an auto-hiding info bar (reappears on click, key or real pointer movement) and automatic screensaver/idle inhibition while playing.
 - **Record while casting**: the **● Record** button writes a Matroska file (`~/Videos/hdmi-cast-….mkv`, JPEG video + Vorbis audio) **without interrupting the display or the stream** — record several files back to back, stop anytime; the file is finalized cleanly even if the app is killed.
 - **Live diagnostics**: pipeline state, measured frame rate, negotiated format, recovery status and dynamic advice — everything OBS shows you about the capture path, in plain text.
+- **Bilingual interface (French/English)**: the language follows your system by default (`fr_*` locales get French, everyone else English), and a menu in the header switches **instantly** — no restart. The choice is saved with the configuration.
 
 ## Screenshots
 
@@ -73,6 +74,13 @@ sudo apt install python3-gi python3-gi-cairo gir1.2-gtk-4.0 \
 ```bash
 make appimage    # needs podman or docker; builds in a Debian 13 container
 ```
+
+## Interface language
+
+French (the development language) or English — three modes in the header menu:
+**Auto** (system locale), **Français**, **English**. Switching is instant and the
+choice persists in the configuration file. New installs default to Auto:
+`fr_*` systems show French, everything else English.
 
 ## Quick start
 

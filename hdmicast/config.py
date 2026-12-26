@@ -18,6 +18,7 @@ DEFAULTS: dict[str, Any] = {
     "volume": 1.0,
     "audio_delay_ms": 0,
     "low_latency": True,
+    "language": "auto",
     "auto_recovery": True,
     "monitor": "",
     "tab": 0,

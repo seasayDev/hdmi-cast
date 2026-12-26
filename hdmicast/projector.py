@@ -9,6 +9,7 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
 from .framing import FramingState  # noqa: E402
+from .i18n import tr  # noqa: E402
 from .video_widget import FramedVideo  # noqa: E402
 
 
@@ -29,7 +30,7 @@ class ProjectorWindow(Gtk.Window):
         self._wake_anchor: tuple[float, float] | None = None
 
         self.add_css_class("projector-window")
-        self.set_title("HDMI Cast — Diffusion")
+        self.set_title(tr("HDMI Cast — Diffusion"))
         self.set_decorated(False)
 
         overlay = Gtk.Overlay()
@@ -43,15 +44,15 @@ class ProjectorWindow(Gtk.Window):
         self.bar.add_css_class("projector-bar")
         self.bar.set_halign(Gtk.Align.FILL)
         self.bar.set_valign(Gtk.Align.START)
-        title = Gtk.Label.new("HDMI Cast · Diffusion")
+        title = Gtk.Label.new(tr("HDMI Cast · Diffusion"))
         title.add_css_class("app-title")
-        self._status_label = Gtk.Label.new("Prêt")
+        self._status_label = Gtk.Label.new(tr("Prêt"))
         self._status_label.set_hexpand(True)
         self._status_label.set_xalign(0.0)
         self._status_label.set_ellipsize(3)  # Pango.EllipsizeMode.END
-        hint = Gtk.Label.new("Échap : quitter · F11 : revenir à la fenêtre")
+        hint = Gtk.Label.new(tr("Échap : quitter · F11 : revenir à la fenêtre"))
         hint.add_css_class("dim")
-        btn_close = Gtk.Button.new_with_label("Quitter")
+        btn_close = Gtk.Button.new_with_label(tr("Quitter"))
         btn_close.connect("clicked", lambda *_: self.close())
         for w in (title, self._status_label, hint, btn_close):
             self.bar.append(w)

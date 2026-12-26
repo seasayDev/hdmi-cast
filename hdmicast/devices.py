@@ -13,6 +13,7 @@ import glob
 import os
 import re
 from dataclasses import dataclass, field
+from .i18n import tr  # noqa: E402
 from typing import Iterable, Optional
 
 # --------------------------------------------------------------------------- constantes V4L2
@@ -306,9 +307,9 @@ class FormatCaps:
 
     def summary(self) -> str:
         if not self.sizes:
-            return "aucune résolution annoncée"
+            return tr("aucune résolution annoncée")
         best = max(self.sizes, key=lambda s: (s.pixels, max((f.value for f in s.fps), default=0)))
-        return f"{best.label} max · {best.best_fps_label()}"
+        return tr("{} max · {}").format(best.label, best.best_fps_label())
 
 
 @dataclass
@@ -868,16 +869,16 @@ def choose_optimal_mode(dev: VideoDevice) -> ModeChoice | None:
         fmt_label = info.label if info else f.label
         if dev.is_usb2:
             if f.compressed:
-                why = "dongle USB 2.0 : MJPEG recommandé pour la Full HD (le flux brut saturerait le bus)"
+                why = tr("dongle USB 2.0 : MJPEG recommandé pour la Full HD (le flux brut saturerait le bus)")
             else:
-                why = "dongle USB 2.0 : mode brut disponible à cette cadence"
+                why = tr("dongle USB 2.0 : mode brut disponible à cette cadence")
         elif dev.is_usb3:
             if f.compressed:
-                why = "lien USB 3 : aucun format brut à cette cadence, MJPEG retenu"
+                why = tr("lien USB 3 : aucun format brut à cette cadence, MJPEG retenu")
             else:
-                why = "lien USB 3 : flux brut privilégié (pas de décodage, latence minimale)"
+                why = tr("lien USB 3 : flux brut privilégié (pas de décodage, latence minimale)")
         else:
-            why = "meilleur mode annoncé par le périphérique"
+            why = tr("meilleur mode annoncé par le périphérique")
         return ModeChoice(f.fourcc, wh[0], wh[1], fps.num, fps.den, f"{fmt_label} {why}")
     return None
 

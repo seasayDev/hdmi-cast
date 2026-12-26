@@ -35,6 +35,7 @@ from .engine import (  # noqa: E402
     missing_record_elements,
 )
 from .inhibit import IdleInhibitor  # noqa: E402
+from .i18n import resolve_language, set_language, tr, translate_tree  # noqa: E402
 from .framing import (  # noqa: E402
     ASPECT_PRESETS, FIT_LABELS, FIT_MODES, MAX_OFFSET, MAX_ZOOM, MIN_CROP_PX, MIN_ZOOM,
     ROTATIONS, Framing, FramingState,
@@ -151,6 +152,7 @@ def _db_label(volume: float) -> str:
 
 
 def _pill(label: Gtk.Label, text: str, css: str) -> None:
+    text = tr(text)
     for c in PILL_CLASSES:
         label.remove_css_class(c)
     label.add_css_class(css)
@@ -185,7 +187,7 @@ def _fill_advice(card: Gtk.Box, tips: list[tuple[str, str]]) -> None:
         row = _row(spacing=6)
         icon = _label(AUDIO_BADGE.get(lvl, "•"), "advice-item", xalign=0.0)
         icon.set_valign(Gtk.Align.START)
-        body = _label(text, "advice-item", xalign=0.0, wrap=True)
+        body = _label(tr(text), "advice-item", xalign=0.0, wrap=True)
         body.set_hexpand(True)
         row.append(icon)
         row.append(body)
@@ -272,6 +274,8 @@ class MainWindow(Gtk.ApplicationWindow):
         self.app_dir = app_dir
         self.cfg_path = getattr(options, "config", None) or None
         self.cfg = load_config(self.cfg_path)
+        # langue de l'interface : réglage « auto / fr / en » de la configuration
+        set_language(resolve_language(self.cfg.get("language")))
 
         self._syncing = False
         self.devices: list[VideoDevice] = []
@@ -313,6 +317,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self.add_css_class("hdmicast")
 
         self._build_ui()
+        translate_tree(self)  # traduit les textes statiques si langue = anglais
         self.framing_state.subscribe(self._on_framing_changed)
 
         self.engine = Engine(
@@ -359,6 +364,17 @@ class MainWindow(Gtk.ApplicationWindow):
         self.btn_projector.add_css_class("suggested-action")
         self.btn_projector.connect("clicked", self._on_projector_clicked)
         header.pack_end(self.btn_projector)
+
+        # langue de l'interface : Auto (système) / Français / English
+        self.dd_language = Gtk.DropDown.new_from_strings(["Auto", "Français", "English"])
+        self.dd_language.set_tooltip_text(
+            "Langue de l'interface (Auto = langue du système). "
+            "Le choix est enregistré avec la configuration.")
+        self.dd_language.set_selected(0)
+        want = str(self.cfg.get("language") or "auto").lower()
+        self.dd_language.set_selected({"auto": 0, "fr": 1, "en": 2}.get(want, 0))
+        self.dd_language.connect("notify::selected", self._on_language_changed)
+        header.pack_end(self.dd_language)
 
         self.set_titlebar(header)
 
@@ -868,21 +884,22 @@ class MainWindow(Gtk.ApplicationWindow):
         sw, sh = self.source_size
         f = (f or self.framing_state.value).clamp(sw, sh)
         lay = f.layout(sw, sh, 16.0, 9.0)
-        rot = f" · {f.rotation}°" if f.rotation else ""
-        mir = (" · miroir H" if f.flip_h else "") + (" · miroir V" if f.flip_v else "")
+        rot = tr(" · {}°").format(f.rotation) if f.rotation else ""
+        mir = (tr(" · miroir H") if f.flip_h else "") + (tr(" · miroir V") if f.flip_v else "")
         self.lbl_framing_info.set_label(
-            f"Source {sw}×{sh} · fenêtre recadrée {lay.crop_w}×{lay.crop_h} à ({lay.crop_x}, {lay.crop_y}) · "
-            f"zoom {round(f.zoom * 100)} % · décalage {f.offset_x:+.0f} / {f.offset_y:+.0f} %{rot}{mir}"
+            tr("Source {sw}×{sh} · fenêtre recadrée {cw}×{ch} à ({cx}, {cy}) · zoom {zoom} % · décalage {ox:+.0f} / {oy:+.0f} %{rot}{mir}").format(
+                sw=sw, sh=sh, cw=lay.crop_w, ch=lay.crop_h, cx=lay.crop_x, cy=lay.crop_y,
+                zoom=round(f.zoom * 100), ox=f.offset_x, oy=f.offset_y, rot=rot, mir=mir)
         )
         self.lbl_summary.set_label(
-            f"{lay.crop_w}×{lay.crop_h} · zoom {round(f.zoom * 100)} % · {f.rotation}°"
+            tr("{}×{} · zoom {} % · {}°").format(lay.crop_w, lay.crop_h, round(f.zoom * 100), f.rotation)
         )
         if f.rotation in (90, 270):
-            self.lbl_hint.set_label("Rotation 90/270 : le canevas reste 16:9, l'image est tournée dans le cadre.")
+            self.lbl_hint.set_label(tr("Rotation 90/270 : le canevas reste 16:9, l'image est tournée dans le cadre."))
         elif self.btn_tool_crop.get_active():
-            self.lbl_hint.set_label("Recadrage : l'image entière est affichée, tirez un bord orange pour retirer de la matière.")
+            self.lbl_hint.set_label(tr("Recadrage : l'image entière est affichée, tirez un bord orange pour retirer de la matière."))
         else:
-            self.lbl_hint.set_label("Glissez pour déplacer · molette pour zoomer · double-clic pour recentrer")
+            self.lbl_hint.set_label(tr("Glissez pour déplacer · molette pour zoomer · double-clic pour recentrer"))
 
     def _on_framing_changed(self, f: Framing) -> None:
         self._sync_framing_widgets(f)
@@ -994,7 +1011,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self._refresh_diagnostic_if_visible()
 
     def _set_status(self, text: str) -> None:
-        _set_text(self.lbl_status, text)
+        _set_text(self.lbl_status, tr(text))
 
     def _auto_pick_audio_source(self) -> None:
         """Sélectionne la source audio USB du dongle si aucune préférence n'est enregistrée."""
@@ -1053,7 +1070,7 @@ class MainWindow(Gtk.ApplicationWindow):
                 _set_dd(self.dd_fps, ["—"], 0)
             finally:
                 self._syncing = False
-            self.lbl_device_info.set_label("Aucun dongle détecté. Branchez le dongle de capture (HDMI → USB).")
+            self.lbl_device_info.set_label(tr("Aucun dongle détecté. Branchez le dongle de capture (HDMI → USB)."))
             self._refresh_advice()
             self._update_source_size_from_mode()
         self._refresh_diagnostic_if_visible()
@@ -1086,8 +1103,9 @@ class MainWindow(Gtk.ApplicationWindow):
         self.device = dev
         self.cfg["device_key"] = dev.key
         self.lbl_device_info.set_label(
-            f"{dev.path} · {dev.name or dev.display_name} · pilote {dev.driver or '?'}\n"
-            f"USB {dev.usb_label} — {dev.speed_label}" + (f" — n° série {dev.usb_serial}" if dev.usb_serial else "")
+            tr("{} · {} · pilote {}\n").format(dev.path, dev.name or dev.display_name, dev.driver or '?') +
+            tr("USB {} — {}").format(dev.usb_label, dev.speed_label) +
+            (tr(" — n° série {}").format(dev.usb_serial) if dev.usb_serial else "")
         )
         prefer_mode = None
         if prefer_cfg and isinstance(self.cfg.get("mode"), dict):
@@ -1345,12 +1363,12 @@ class MainWindow(Gtk.ApplicationWindow):
             g = self.monitors[self._selected_monitor_index()].get_geometry() if self._selected_monitor_index() < len(self.monitors) else None
             conn = self._monitor_connectors[self._selected_monitor_index()] if self._monitor_connectors else "?"
             self.lbl_monitor_info.set_label(
-                f"La diffusion s'ouvrira en plein écran sur « {conn} »" + (f" ({g.width}×{g.height})" if g else "") +
-                ". L'autre écran garde l'aperçu et les réglages.")
+                tr("La diffusion s'ouvrira en plein écran sur « {} »").format(conn) + (tr(" ({}×{})").format(g.width, g.height) if g else "") +
+                tr(". L'autre écran garde l'aperçu et les réglages."))
         else:
             self.lbl_monitor_info.set_label(
-                "Un seul écran détecté : la diffusion l'occupe entièrement (Échap pour revenir). "
-                "Branchez l'écran HDMI pour l'y envoyer en plein écran pendant que vous réglez sur cet écran.")
+                tr("Un seul écran détecté : la diffusion l'occupe entièrement (Échap pour revenir). "
+                   "Branchez l'écran HDMI pour l'y envoyer en plein écran pendant que vous réglez sur cet écran."))
 
     def _selected_monitor_index(self) -> int:
         idx = _dd_selected(self.dd_monitor)
@@ -1552,11 +1570,12 @@ class MainWindow(Gtk.ApplicationWindow):
                 pass
             headroom = peak
             self.lbl_input_headroom.set_label(
-                f"Crête d'entrée mesurée : {_fr(peak)} dBFS · marge : +{abs(headroom + 3.0):.0f} dB · "
-                f"gain appliqué : {round(gain * 100)} %")
+                tr("Crête d'entrée mesurée : {} dBFS · marge : +{:.0f} dB · gain appliqué : {} %").format(
+                    _fr(peak), abs(headroom + 3.0), round(gain * 100)))
             self._set_status(
-                f"Gain optimisé : {round(gain * 100)} % (crête { _fr(peak) } dBFS → −3 dBFS). "
-                + ("Gain maximal atteint (600 %) : le signal reste faible, montez le volume de la source HDMI." if gain >= MAX_VOLUME and peak < -18 else ""))
+                tr("Gain optimisé : {} % (crête {} dBFS → −3 dBFS). ").format(round(gain * 100), _fr(peak))
+                + (tr("Gain maximal atteint (600 %) : le signal reste faible, montez le volume de la source HDMI.")
+                   if gain >= MAX_VOLUME and peak < -18 else ""))
 
         GLib.timeout_add(2000, apply_gain)
 
@@ -1576,26 +1595,26 @@ class MainWindow(Gtk.ApplicationWindow):
         demo = self.chk_demo.get_active()
         on = self.sw_monitor.get_active()
         if demo:
-            note = "Démo : la source est une tonalité de test 330 Hz (le choix de source est ignoré)."
+            note = tr("Démo : la source est une tonalité de test 330 Hz (le choix de source est ignoré).")
         elif not enabled:
-            note = "Son désactivé : aucune branche audio n'est créée dans le pipeline."
+            note = tr("Son désactivé : aucune branche audio n'est créée dans le pipeline.")
         elif not self.sources:
-            note = "Aucune source audio détectée (pactl indisponible ou PipeWire/PulseAudio arrêté)."
+            note = tr("Aucune source audio détectée (pactl indisponible ou PipeWire/PulseAudio arrêté).")
         else:
             name = self.selected_audio_source()
             if name is None:
-                note = "Aucune source choisie : le flux sera muet. Sélectionnez la source USB du dongle si elle apparaît."
+                note = tr("Aucune source choisie : le flux sera muet. Sélectionnez la source USB du dongle si elle apparaît.")
             elif (self._audio_source_desc() + " " + name).lower().find("usb") >= 0 or any(
                 s.name == name and (s.bus or "").lower() == "usb" for s in self.sources
             ):
-                note = "Source USB détectée automatiquement : c'est l'audio HDMI véhiculé par le dongle de capture."
+                note = tr("Source USB détectée automatiquement : c'est l'audio HDMI véhiculé par le dongle de capture.")
             else:
-                note = "Source choisie manuellement (l'audio du dongle apparaît généralement en USB après branchement)."
+                note = tr("Source choisie manuellement (l'audio du dongle apparaît généralement en USB après branchement).")
         self.lbl_audio_src_note.set_label(note)
         self.lbl_monitor_note.set_label(
-            "Monitoring actif : le son est envoyé vers la sortie d'écoute (comme OBS « Monitor and Output »)."
+            tr("Monitoring actif : le son est envoyé vers la sortie d'écoute (comme OBS « Monitor and Output »).")
             if on else
-            "Muet : l'audio est analysé par le VU-mètre mais rien n'est envoyé à la sortie (comme OBS « Monitor Off »)."
+            tr("Muet : l'audio est analysé par le VU-mètre mais rien n'est envoyé à la sortie (comme OBS « Monitor Off »).")
         )
         self.dd_audio_src.set_sensitive(enabled and not demo and bool(self.sources))
         self.btn_audio_refresh.set_sensitive(True)
@@ -1683,7 +1702,7 @@ class MainWindow(Gtk.ApplicationWindow):
         else:
             # lecture en cours : empêcher la mise en veille / le verrouillage
             self._idle_inhibitor.activate("Lecture du flux HDMI en direct")
-            kind = "Démonstration" if spec.demo else f"{spec.fourcc} {spec.width}×{spec.height} @ {spec.fps_num}/{spec.fps_den}"
+            kind = tr("Démonstration") if spec.demo else f"{spec.fourcc} {spec.width}×{spec.height} @ {spec.fps_num}/{spec.fps_den}"
             self._set_status(f"Flux démarré ({kind}" + (" + audio" if spec.has_audio else "") + ").")
             if spec.has_audio and spec.audio_source is None:
                 self._set_status("Flux vidéo démarré, mais aucune source audio n'est sélectionnée (muet).")
@@ -1724,6 +1743,38 @@ class MainWindow(Gtk.ApplicationWindow):
             self.start_stream()
 
     # ------------------------------------------------------------------ enregistrement
+    def _on_language_changed(self, dd, _pspec) -> None:
+        """Bascule instantanément l'interface français ⇄ anglais."""
+        if getattr(self, "_syncing", False):
+            return
+        idx = dd.get_selected()
+        setting = ("auto", "fr", "en")[idx if 0 <= idx <= 2 else 0]
+        if setting == str(self.cfg.get("language") or "auto"):
+            return
+        self.cfg["language"] = setting
+        set_language(resolve_language(setting))
+        # textes statiques de la fenêtre (et de l'écran de diffusion)
+        translate_tree(self)
+        if self._projector is not None:
+            self._translate_projector()
+        # textes dynamiques : tout ce qui se rafraîchit périodiquement
+        self._refresh_transport(force=True)
+        self._refresh_framing_info()
+        self._refresh_audio_labels()
+        self._refresh_advice()
+        self._refresh_audio_advice()
+        self._refresh_monitor_info()
+        if self.device is not None:
+            # ré-afficher la fiche du dongle dans la nouvelle langue
+            self._select_device(self.device, prefer_cfg=True, refresh_combos=False)
+        self.refresh_diagnostic()
+        self._set_status("Langue changée. Language switched.")
+
+    def _translate_projector(self) -> None:
+        if self._projector is None:
+            return
+        translate_tree(self._projector)
+
     def _on_record_toggled(self, btn) -> None:
         if self._syncing_record:
             return
@@ -1767,10 +1818,10 @@ class MainWindow(Gtk.ApplicationWindow):
                 "Enregistrement indisponible : installez gstreamer1-plugins-good "
                 "(matroskamux, vorbisenc) et rechargez l'application.")
         if self.engine.recording:
-            self.btn_record.set_label(f"■ Arrêter l'enregistrement ({self._rec_time_text()})")
+            self.btn_record.set_label(tr("■ Arrêter l'enregistrement ({})").format(self._rec_time_text()))
             self.btn_record.add_css_class("recording")
         else:
-            self.btn_record.set_label("● Enregistrer")
+            self.btn_record.set_label(tr("● Enregistrer"))
             self.btn_record.remove_css_class("recording")
 
     def _rec_time_text(self) -> str:
@@ -1816,7 +1867,7 @@ class MainWindow(Gtk.ApplicationWindow):
                 p = -99.0
             r = max(-99.0, min(0.0, r))
             p = max(-99.0, min(0.0, p))
-            self.lbl_level_db.set_label(f"RMS {_fr(r)} dBFS · crête {_fr(p)} dBFS")
+            self.lbl_level_db.set_label(tr("RMS {} dBFS · crête {} dBFS").format(_fr(r), _fr(p)))
         except Exception:
             pass
 
@@ -1833,7 +1884,7 @@ class MainWindow(Gtk.ApplicationWindow):
         # VU-mètre au repos sans message de niveau
         if state == "playing" and self._last_level_at and (time.monotonic() - self._last_level_at) > 1.2:
             self.meter.reset()
-            self.lbl_level_db.set_label("−∞ dBFS (aucun signal)")
+            self.lbl_level_db.set_label(tr("−∞ dBFS (aucun signal)"))
             self._last_level_at = 0.0
         # Chien de garde : plus aucune image
         if state == "playing" and stats.get("frame_age", 0.0) > 4.0 and not self._stall_reported:
@@ -1963,20 +2014,20 @@ class MainWindow(Gtk.ApplicationWindow):
     def _refresh_transport(self, force: bool = False, stats: dict | None = None) -> None:
         base_state = self.engine.state
         if self._recovering:
-            pill_text, pill_css = "RECONNEXION…", "pill-warn"
-            btn_text, btn_css = "Annuler", "stop"
-            info = "Recherche du dongle de capture…"
+            pill_text, pill_css = tr("RECONNEXION…"), "pill-warn"
+            btn_text, btn_css = tr("Annuler"), "stop"
+            info = tr("Recherche du dongle de capture…")
         elif self._user_playing or self.engine.running:
             if base_state == "playing":
-                pill_text, pill_css = "● EN DIRECT", "pill-ok"
+                pill_text, pill_css = tr("● EN DIRECT"), "pill-ok"
                 info = self._format_live_info(stats)
             else:
-                pill_text, pill_css = "CONNEXION…", "pill-warn"
-                info = "Initialisation du flux…"
-            btn_text, btn_css = "Arrêter", "stop"
+                pill_text, pill_css = tr("CONNEXION…"), "pill-warn"
+                info = tr("Initialisation du flux…")
+            btn_text, btn_css = tr("Arrêter"), "stop"
         else:
-            pill_text, pill_css = "ARRÊTÉ", "pill-off"
-            btn_text, btn_css = "Démarrer", "suggested-action"
+            pill_text, pill_css = tr("ARRÊTÉ"), "pill-off"
+            btn_text, btn_css = tr("Démarrer"), "suggested-action"
             info = self._format_idle_info()
 
         _pill(self.lbl_pill, pill_text, pill_css)
@@ -1998,13 +2049,13 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def _format_idle_info(self) -> str:
         if self.chk_demo.get_active():
-            return "Mire de démonstration · 1280×720 · 30 i/s"
+            return tr("Mire de démonstration · 1280×720 · 30 i/s")
         mode = self.current_mode()
         if mode is None:
             if self.device is None:
-                return "Aucun dongle détecté"
-            return "Aucun mode sélectionné"
-        return f"{mode['fourcc']} · {mode['width']}×{mode['height']} · {mode['fps_num']}/{mode['fps_den']} i/s"
+                return tr("Aucun dongle détecté")
+            return tr("Aucun mode sélectionné")
+        return tr("{} · {}×{} · {}/{} i/s").format(mode['fourcc'], mode['width'], mode['height'], mode['fps_num'], mode['fps_den'])
 
     def _format_live_info(self, stats: dict | None) -> str:
         info = self._live_info_base(stats)
@@ -2015,7 +2066,7 @@ class MainWindow(Gtk.ApplicationWindow):
     def _live_info_base(self, stats: dict | None) -> str:
         if self.chk_demo.get_active():
             w, h = DEMO_SIZE
-            return f"Démo · {w}×{h} · 30 i/s cible"
+            return tr("Démo · {}×{} · 30 i/s cible").format(w, h)
         mode = self.current_mode() or {}
         w = int(mode.get("width") or 0)
         h = int(mode.get("height") or 0)
@@ -2025,8 +2076,8 @@ class MainWindow(Gtk.ApplicationWindow):
             fps = float(stats.get("fps") or 0.0)
             target = float(mode.get("fps_num") or 0) / float(mode.get("fps_den") or 1) if mode else 0.0
             fourcc = mode.get("fourcc", "")
-            suffix = " + son" if stats.get("audio_present") and self.chk_audio.get_active() else ""
-            return f"{fourcc} {w}×{h} · {fps:.1f}/{target:.0f} i/s{suffix}".replace(".", ",")
+            suffix = tr(" + son") if stats.get("audio_present") and self.chk_audio.get_active() else ""
+            return tr("{} {}×{} · {:.1f}/{} i/s{}").format(fourcc, w, h, fps, round(target), suffix).replace(".", ",")
         return self._format_idle_info()
 
     # ================================================================== DIAGNOSTIC (UI)
@@ -2081,70 +2132,70 @@ class MainWindow(Gtk.ApplicationWindow):
         frames = getattr(eng, "frames", 0)
         fps = getattr(eng, "fps", 0.0)
         caps = getattr(eng, "caps", {}) or {}
-        state_txt = {"idle": "arrêté", "connecting": "connexion…", "playing": "en lecture"}.get(st, st)
+        state_txt = tr({"idle": "arrêté", "connecting": "connexion…", "playing": "en lecture"}.get(st, st))
         if self._recovering:
-            state_txt = "reconnexion automatique…"
-        self.diag_box.append(self._diag_card("FLUX GSTREAMER", [
-            ("État", state_txt),
-            ("Images", f"{frames} · {_fr(fps)} i/s mesurés"),
-            ("Résolution", f"{caps.get('width') or '—'}×{caps.get('height') or '—'} · format décodé {caps.get('format') or '—'}"),
-            ("Audio", ("présent" if eng.audio_present else "aucun") + f" · échec={self._audio_failed}"),
-            ("Latence", f"file 2 images · tampons audio 200 ms" if self.chk_lowlatency.get_active() else "file 2 images · tampons audio par défaut"),
+            state_txt = tr("reconnexion automatique…")
+        self.diag_box.append(self._diag_card(tr("FLUX GSTREAMER"), [
+            (tr("État"), state_txt),
+            (tr("Images"), tr("{} · {} i/s mesurés").format(frames, _fr(fps))),
+            (tr("Résolution"), tr("{}×{} · format décodé {}").format(caps.get('width') or '—', caps.get('height') or '—', caps.get('format') or '—')),
+            (tr("Audio"), (tr("présent") if eng.audio_present else tr("aucun")) + tr(" · échec={}",).format(self._audio_failed)),
+            (tr("Latence"), tr("file 2 images · tampons audio 200 ms") if self.chk_lowlatency.get_active() else tr("file 2 images · tampons audio par défaut")),
         ]))
 
         if self.chk_demo.get_active():
-            self.diag_box.append(self._diag_card("SOURCE", [
-                ("Mode", "démonstration (mire SMPTE 1280×720 @ 30 i/s + tonalité 330 Hz)"),
+            self.diag_box.append(self._diag_card(tr("SOURCE"), [
+                (tr("Mode"), tr("démonstration (mire SMPTE 1280×720 @ 30 i/s + tonalité 330 Hz)")),
             ]))
         elif self.device is None:
-            self.diag_box.append(self._diag_card("PÉRIPHÉRIQUE V4L2", [("État", "aucun dongle de capture détecté")]))
+            self.diag_box.append(self._diag_card(tr("PÉRIPHÉRIQUE V4L2"), [(tr("État"), tr("aucun dongle de capture détecté"))]))
         else:
             d = self.device
-            fmts = ", ".join(f"{f.fourcc}({len(f.sizes)})" for f in d.supported_formats()) or "aucun"
+            fmts = ", ".join(f"{f.fourcc}({len(f.sizes)})" for f in d.supported_formats()) or tr("aucun")
             mode = self.current_mode()
-            mode_txt = f"{mode['fourcc']} {mode['width']}×{mode['height']} @ {mode['fps_num']}/{mode['fps_den']}" if mode else "—"
+            mode_txt = tr("{} {}×{} @ {}/{}").format(mode['fourcc'], mode['width'], mode['height'], mode['fps_num'], mode['fps_den']) if mode else "—"
             lines = [
-                ("Chemin", d.path),
-                ("Nom", d.display_name),
-                ("Pilote", f"{d.driver or '?'} · carte {d.card or '?'} · bus {d.bus_info or '?'}"),
-                ("USB", f"{d.usb_label} · {d.speed_label}" + (f" · série {d.usb_serial}" if d.usb_serial else "")),
-                ("Identité", d.key),
-                ("Formats", fmts),
-                ("Mode", mode_txt),
+                (tr("Chemin"), d.path),
+                (tr("Nom"), d.display_name),
+                (tr("Pilote"), tr("{} · carte {} · bus {}").format(d.driver or '?', d.card or '?', d.bus_info or '?')),
+                (tr("USB"), tr("{} · {}").format(d.usb_label, d.speed_label) + (tr(" · série {}").format(d.usb_serial) if d.usb_serial else "")),
+                (tr("Identité"), d.key),
+                (tr("Formats"), fmts),
+                (tr("Mode"), mode_txt),
             ]
             if d.error:
-                lines.append(("Erreur", d.error))
-            self.diag_box.append(self._diag_card("PÉRIPHÉRIQUE V4L2", lines))
+                lines.append((tr("Erreur"), d.error))
+            self.diag_box.append(self._diag_card(tr("PÉRIPHÉRIQUE V4L2"), lines))
 
-        self.diag_box.append(self._diag_card("AUDIO (PIPEWIRE / PULSEAUDIO)", [
-            ("Source", f"{self._audio_source_desc() or '—'}" + (f" ({self.selected_audio_source()})" if self.selected_audio_source() else "")),
-            ("Sortie", f"{self._audio_sink_desc()}"),
-            ("Écoute", "active" if self.sw_monitor.get_active() else "muette (Monitor Off)"),
-            ("Volume", self.lbl_volume.get_label()),
-            ("Délai A/V", f"{int(self.spin_delay.get_value()):+d} ms"),
-            ("Détecté", f"{len(self.sources)} source(s), {len(self.sinks)} sortie(s)"),
+        self.diag_box.append(self._diag_card(tr("AUDIO (PIPEWIRE / PULSEAUDIO)"), [
+            (tr("Source"), (self._audio_source_desc() or '—') + (f" ({self.selected_audio_source()})" if self.selected_audio_source() else "")),
+            (tr("Sortie"), f"{self._audio_sink_desc()}"),
+            (tr("Écoute"), tr("active") if self.sw_monitor.get_active() else tr("muette (Monitor Off)")),
+            (tr("Volume"), self.lbl_volume.get_label()),
+            (tr("Délai A/V"), f"{int(self.spin_delay.get_value()):+d} ms"),
+            (tr("Détecté"), tr("{} source(s), {} sortie(s)").format(len(self.sources), len(self.sinks))),
         ]))
 
         miss = missing_elements()
-        self.diag_box.append(self._diag_card("GSTREAMER", [
-            ("Version", self._gst_version()),
-            ("Éléments", "tous présents ✔" if not miss else "manquants : " + ", ".join(miss)),
-            ("Sortie vidéo", "gtk4paintablesink (GdkPaintable partagé aperçu / plein écran)"),
+        self.diag_box.append(self._diag_card(tr("GSTREAMER"), [
+            (tr("Version"), self._gst_version()),
+            (tr("Éléments"), tr("tous présents ✔") if not miss else tr("manquants : ") + ", ".join(miss)),
+            (tr("Sortie vidéo"), tr("gtk4paintablesink (GdkPaintable partagé aperçu / plein écran)")),
         ]))
 
         ents = []
         for s in self.sources:
-            ents.append(("source", s.description + (" [USB]" if (s.bus or "").lower() == "usb" else "")))
+            ents.append((tr("source"), s.description + (" [USB]" if (s.bus or "").lower() == "usb" else "")))
         for s in self.sinks:
-            ents.append(("sortie", s.description))
-        self.diag_box.append(self._diag_card("ENTRÉES / SORTIES AUDIO", ents if ents else [("—", "pactl indisponible ou aucun périphérique")]))
+            ents.append((tr("sortie"), s.description))
+        self.diag_box.append(self._diag_card(tr("ENTRÉES / SORTIES AUDIO"), ents if ents else [("—", tr("pactl indisponible ou aucun périphérique"))]))
 
         mons = []
         for i, m in enumerate(self.monitors):
             g = m.get_geometry()
             conn = self._monitor_connectors[i] if i < len(self._monitor_connectors) else ""
-            mons.append((f"écran {i + 1}", f"{conn or '?'} · {g.width}×{g.height} à ({g.x},{g.y})"))
-        self.diag_box.append(self._diag_card("ÉCRANS", mons or [("—", "aucun écran détecté")]))
+            mons.append((tr("écran {}").format(i + 1), tr("{} · {}×{} à ({},{})").format(conn or '?', g.width, g.height, g.x, g.y)))
+        self.diag_box.append(self._diag_card(tr("ÉCRANS"), mons or [("—", tr("aucun écran détecté"))]))
 
     # ================================================================== PROJECTEUR
     def _on_projector_clicked(self, *_args) -> None:
@@ -2197,6 +2248,7 @@ class MainWindow(Gtk.ApplicationWindow):
         cfg["audio_monitor"] = bool(self.sw_monitor.get_active())
         cfg["volume"] = round(float(self.scale_volume.get_value()) / 100.0, 3)
         cfg["audio_delay_ms"] = int(self.spin_delay.get_value())
+        cfg["language"] = self.cfg.get("language", "auto")
         cfg["auto_recovery"] = bool(self.chk_recovery.get_active())
         cfg["low_latency"] = bool(self.chk_lowlatency.get_active())
         cfg["monitor"] = self.cfg.get("monitor", "")
@@ -2335,17 +2387,18 @@ class MainWindow(Gtk.ApplicationWindow):
         dlg.set_version(__version__)
         dlg.set_logo_icon_name("video-display-symbolic")
         dlg.set_comments(
-            "Diffusion d'une clé HDMI (Firestick) branchée sur un dongle de capture USB, "
-            "avec cadrage, gestion du son et plein écran sur l'écran HDMI.\n\n"
-            "Raccourcis clavier :\n"
-            "F5 : démarrer / arrêter le flux\n"
-            "F11 : ouvrir / fermer l'écran de diffusion (Échap pour quitter le plein écran)\n"
-            "Ctrl+P : capture d'écran PNG\n"
-            "Ctrl+M : couper / rétablir l'écoute audio\n"
-            "Ctrl+G : afficher / masquer les guides\n"
-            "Ctrl+0 : recentrer (zoom 100 %) · Ctrl+Plus / Ctrl+Moins : zoom\n"
-            "Ctrl+R : réinitialiser tout le cadrage\n"
-            "Ctrl+S : enregistrer la configuration"
+            tr("Diffusion d'une clé HDMI (Firestick) branchée sur un dongle de capture USB, "
+               "avec cadrage, gestion du son et plein écran sur l'écran HDMI.")
+            + "\n\n"
+            + tr("Raccourcis clavier :\n"
+                 "F5 : démarrer / arrêter le flux\n"
+                 "F11 : ouvrir / fermer l'écran de diffusion (Échap pour quitter le plein écran)\n"
+                 "Ctrl+P : capture d'écran PNG\n"
+                 "Ctrl+M : couper / rétablir l'écoute audio\n"
+                 "Ctrl+G : afficher / masquer les guides\n"
+                 "Ctrl+0 : recentrer (zoom 100 %) · Ctrl+Plus / Ctrl+Moins : zoom\n"
+                 "Ctrl+R : réinitialiser tout le cadrage\n"
+                 "Ctrl+S : enregistrer la configuration")
         )
         dlg.connect("response", lambda d, _r: d.close())
         dlg.present()
