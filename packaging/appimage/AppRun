@@ -1,0 +1,84 @@
+#!/bin/bash
+# AppRun — point d'entrée de l'AppImage HDMI Cast.
+# Prépare un environnement autonome (Python, PyGObject, GTK 4, GStreamer, icônes)
+# puis lance l'application avec le Python embarqué.
+set -e
+
+HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+APPDIR="${APPDIR:-$HERE}"
+export APPDIR
+
+# ---------------------------------------------------------------- cache utilisateur
+CACHE_ROOT="${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}"
+CACHE_DIR="$CACHE_ROOT/hdmi-cast"
+if ! mkdir -p "$CACHE_DIR" 2>/dev/null; then
+    CACHE_DIR="${TMPDIR:-/tmp}/hdmi-cast-$(id -u)"
+    mkdir -p "$CACHE_DIR"
+fi
+
+# ---------------------------------------------------------------- bibliothèques et typelibs
+export LD_LIBRARY_PATH="$APPDIR/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+# Wayland : utiliser le client du système (partagé avec Mesa/EGL, indispensable au
+# renderer OpenGL) ; recourir aux copies embarquées si le système n'en a aucun.
+WAYLAND_FALLBACK="$APPDIR/usr/lib/wayland"
+if [ -d "$WAYLAND_FALLBACK" ]; then
+    wl_system=1
+    for wl in libwayland-client.so.0 libwayland-egl.so.1 libwayland-cursor.so.0; do
+        wl_found=0
+        for lc in /sbin/ldconfig /usr/sbin/ldconfig /usr/bin/ldconfig; do
+            if [ -x "$lc" ] && "$lc" -p 2>/dev/null | grep -q "$wl"; then
+                wl_found=1
+                break
+            fi
+        done
+        if [ "$wl_found" -eq 0 ]; then
+            for d in /usr/lib/x86_64-linux-gnu /usr/lib64 /usr/lib /lib/x86_64-linux-gnu /lib64 /lib; do
+                if [ -e "$d/$wl" ]; then
+                    wl_found=1
+                    break
+                fi
+            done
+        fi
+        if [ "$wl_found" -eq 0 ]; then
+            wl_system=0
+            break
+        fi
+    done
+    if [ "$wl_system" -eq 0 ]; then
+        export LD_LIBRARY_PATH="$WAYLAND_FALLBACK:$LD_LIBRARY_PATH"
+    fi
+fi
+
+export PATH="$APPDIR/usr/bin:$PATH"
+export GI_TYPELIB_PATH="$APPDIR/usr/lib/x86_64-linux-gnu/girepository-1.0"
+export GSETTINGS_SCHEMA_DIR="$APPDIR/usr/share/glib-2.0/schemas"
+export XDG_DATA_DIRS="$APPDIR/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+
+# ---------------------------------------------------------------- gdk-pixbuf (chargeurs d'images)
+TEMPLATE="$APPDIR/usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/loaders.cache.template"
+if [ -f "$TEMPLATE" ]; then
+    ESCAPED_APPDIR="$(printf '%s' "$APPDIR" | sed 's/[&|\\]/\\&/g')"
+    sed "s|@APPDIR@|$ESCAPED_APPDIR|g" "$TEMPLATE" > "$CACHE_DIR/gdk-pixbuf-loaders.cache"
+    export GDK_PIXBUF_MODULE_FILE="$CACHE_DIR/gdk-pixbuf-loaders.cache"
+fi
+export GDK_PIXBUF_MODULEDIR="$APPDIR/usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/2.10.0/loaders"
+
+# ---------------------------------------------------------------- GStreamer
+unset GST_PLUGIN_PATH GST_PLUGIN_PATH_1_0 GST_PLUGIN_SYSTEM_PATH GST_PLUGIN_SYSTEM_PATH_1_0
+export GST_PLUGIN_SYSTEM_PATH="$APPDIR/usr/lib/x86_64-linux-gnu/gstreamer-1.0"
+export GST_PLUGIN_SYSTEM_PATH_1_0="$GST_PLUGIN_SYSTEM_PATH"
+export GST_PLUGIN_SCANNER="$APPDIR/usr/lib/x86_64-linux-gnu/gstreamer1.0/gstreamer-1.0/gst-plugin-scanner"
+export GST_PLUGIN_SCANNER_1_0="$GST_PLUGIN_SCANNER"
+export GST_REGISTRY="$CACHE_DIR/gst-registry.bin"
+
+# ---------------------------------------------------------------- outils et Python
+if [ -x "$APPDIR/usr/bin/pactl" ]; then
+    export HDMIC_PACTL="$APPDIR/usr/bin/pactl"
+fi
+unset PYTHONHOME PYTHONSTARTUP
+export PYTHONPATH="$APPDIR/usr/lib/python3/dist-packages"
+export PYTHONNOUSERSITE=1
+export PYTHONUTF8=1
+
+exec "$APPDIR/usr/bin/python3" "$APPDIR/usr/lib/hdmi-cast/hdmi-cast" "$@"

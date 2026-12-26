@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Build artifacts (l'AppImage est publiée via les GitHub Releases)
+dist/
+
+# Configuration locale / captures temporaires
+*.log
+*.mkv

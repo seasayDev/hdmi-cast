@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=HDMI Cast
+GenericName=Diffusion HDMI → USB
+Comment=Diffuser une clé HDMI (Firestick) branchée sur un dongle de capture USB, avec cadrage, son et plein écran
+Exec=__APP_DIR__/hdmi-cast
+TryExec=__APP_DIR__/hdmi-cast
+Icon=fr.seasay.hdmicast
+Terminal=false
+Type=Application
+Categories=AudioVideo;Video;Player;
+Keywords=HDMI;Firestick;capture;USB;V4L2;OBS;vidéo;projecteur;plein écran;
+StartupNotify=true
+StartupWMClass=fr.seasay.hdmicast

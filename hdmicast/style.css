@@ -1,0 +1,289 @@
+/* HDMI Cast — thème sombre professionnel (accent orange) */
+
+@define-color bg #0f1115;
+@define-color bg2 #151920;
+@define-color bg3 #1c222c;
+@define-color border #2a3240;
+@define-color fg #e9edf3;
+@define-color dim #98a4b5;
+@define-color accent #ff7a2f;
+@define-color accent2 #ffb347;
+@define-color ok #3ddc84;
+@define-color warn #ffc857;
+@define-color err #ff5c5c;
+
+window, window.background {
+  background-color: @bg;
+  color: @fg;
+}
+
+headerbar {
+  background: linear-gradient(180deg, #1a1f28 0%, #12161d 100%);
+  border-bottom: 1px solid @border;
+  min-height: 44px;
+  box-shadow: none;
+}
+
+headerbar .title {
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+headerbar windowcontrols button {
+  min-width: 28px;
+  min-height: 28px;
+}
+
+.app-title {
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+
+.brand-accent { color: @accent; }
+
+.sidebar {
+  background-color: @bg2;
+  border-left: 1px solid @border;
+}
+
+.sidebar-panel { padding: 10px 12px 14px 12px; }
+
+.section-title {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: @dim;
+  margin-top: 12px;
+  margin-bottom: 4px;
+}
+
+.hint {
+  font-size: 12px;
+  color: @dim;
+}
+
+.mono { font-family: monospace; font-size: 12px; }
+
+.card {
+  background-color: @bg3;
+  border: 1px solid @border;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.card-good { border-left: 3px solid @ok; }
+.card-warn { border-left: 3px solid @warn; }
+.card-bad  { border-left: 3px solid @err; }
+.card-info { border-left: 3px solid #4da3ff; }
+
+.big-value { font-size: 20px; font-weight: 800; }
+.mid-value { font-size: 14px; font-weight: 700; }
+.dim { color: @dim; }
+
+.pill {
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  background-color: #2a3240;
+  color: @fg;
+}
+.pill-ok   { background-color: alpha(@ok, 0.18); color: @ok; }
+.pill-warn { background-color: alpha(@warn, 0.18); color: @warn; }
+.pill-err  { background-color: alpha(@err, 0.20); color: @err; }
+.pill-off  { background-color: #232a35; color: @dim; }
+.pill-rec  { background-color: alpha(@accent, 0.22); color: @accent2; }
+
+button {
+  border-radius: 8px;
+  border: 1px solid @border;
+  background: #1e2530;
+  color: @fg;
+  padding: 6px 12px;
+  font-weight: 600;
+  box-shadow: none;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+}
+button:hover { background: #273040; border-color: #3a4658; }
+button:active { background: #161b23; }
+button:disabled { opacity: 0.45; }
+
+button.suggested-action, button.go {
+  background: linear-gradient(180deg, #ff8a45 0%, #f26a1b 100%);
+  border-color: #ff9a5c;
+  color: #160b03;
+  font-weight: 800;
+}
+button.suggested-action:hover, button.go:hover {
+  background: linear-gradient(180deg, #ffa060 0%, #ff7a2f 100%);
+}
+button.destructive-action, button.stop {
+  background: linear-gradient(180deg, #e5484d 0%, #c73238 100%);
+  border-color: #ff6b70;
+  color: #fff;
+  font-weight: 800;
+}
+button.flat {
+  background: transparent;
+  border-color: transparent;
+}
+button.flat:hover { background: #222a36; }
+button.pill-btn {
+  border-radius: 999px;
+  padding: 4px 14px;
+  font-size: 12px;
+}
+button.pill-btn:checked {
+  background: alpha(@accent, 0.25);
+  border-color: @accent;
+  color: @accent2;
+}
+button.tool-btn:checked {
+  background: alpha(#4da3ff, 0.25);
+  border-color: #4da3ff;
+  color: #cfe8ff;
+}
+button.icon-btn { padding: 6px 8px; min-width: 34px; }
+
+dropdown, combobox, entry, spinbutton, scale {
+  color: @fg;
+}
+dropdown > button, dropdown > box > button, combobox > box > button {
+  background: #1a2029;
+  border: 1px solid @border;
+  border-radius: 8px;
+  padding: 4px 10px;
+}
+dropdown > button:hover { border-color: #46556b; }
+dropdown popover, combobox popover { background: @bg3; }
+
+entry {
+  background: #12161d;
+  border: 1px solid @border;
+  border-radius: 8px;
+  padding: 5px 8px;
+  caret-color: @accent;
+}
+entry:focus { border-color: @accent; }
+
+spinbutton { background: #12161d; border-radius: 8px; min-width: 0; }
+spinbutton entry { border: none; background: transparent; min-width: 0; padding: 2px 4px; }
+spinbutton button { min-width: 16px; min-height: 0; padding: 0 2px; }
+
+checkbutton, switch { color: @fg; }
+checkbutton check, checkbutton radio {
+  background-color: #141a22;
+  border: 1px solid #4a566a;
+  color: transparent;
+  -gtk-icon-source: none;
+  min-width: 14px;
+  min-height: 14px;
+}
+checkbutton check:checked, checkbutton radio:checked {
+  background-color: @accent;
+  border-color: @accent;
+  color: #160b03;
+  -gtk-icon-source: -gtk-icontheme("object-select-symbolic");
+}
+
+scale trough {
+  background: #262e3b;
+  min-height: 5px;
+  border-radius: 99px;
+}
+scale highlight { background: @accent; border-radius: 99px; }
+scale slider {
+  background: #f5f7fa;
+  border: 1px solid #b9c2cf;
+  min-width: 16px;
+  min-height: 16px;
+  border-radius: 99px;
+}
+
+stackswitcher button {
+  border-radius: 8px;
+  padding: 5px 12px;
+  min-width: 0;
+  min-height: 0;
+  font-size: 13px;
+  background: transparent;
+  border-color: transparent;
+  color: @dim;
+}
+stackswitcher button:hover { color: @fg; background: #1c232e; }
+stackswitcher button:checked {
+  background: alpha(@accent, 0.2);
+  color: @accent2;
+  border-color: alpha(@accent, 0.55);
+}
+
+.level-bar {
+  min-height: 18px;
+  border-radius: 6px;
+  background: #0b0d11;
+  border: 1px solid @border;
+}
+
+.preview-shell {
+  background-color: #06070a;
+  border: 1px solid @border;
+  border-radius: 12px;
+}
+
+.statusbar {
+  background-color: #10141a;
+  border-top: 1px solid @border;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: @dim;
+}
+
+.transport {
+  background-color: #141920;
+  border-top: 1px solid @border;
+  border-bottom: 1px solid @border;
+  padding: 8px 10px;
+}
+
+.rec-dot { color: @err; font-size: 18px; }
+
+.projector-window { background-color: #000; }
+.projector-bar {
+  background-color: alpha(#0b0d11, 0.82);
+  border-bottom: 1px solid alpha(#ffffff, 0.12);
+  padding: 6px 12px;
+  color: #e9edf3;
+  font-size: 12px;
+}
+.projector-bar label { color: #e9edf3; }
+
+.diag-badge {
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-weight: 800;
+  font-size: 12px;
+}
+.diag-ok { background-color: alpha(@ok, 0.2); color: @ok; }
+.diag-ko { background-color: alpha(@err, 0.22); color: @err; }
+
+.advice-list { font-size: 12px; color: @fg; }
+.advice-item { padding: 3px 0; }
+
+.sep { background-color: @border; min-height: 1px; }
+
+/* ------------------------------------------------------------------ enregistrement */
+.record-btn {
+  background: #2a1114;
+  border: 1px solid #7a2a33;
+  color: #ff8a91;
+  font-weight: 700;
+}
+.record-btn:hover { background: #3a161c; border-color: #a23542; }
+.record-btn.recording {
+  background: linear-gradient(180deg, #e5484d 0%, #c73238 100%);
+  color: #fff;
+  border-color: #e5484d;
+}
+.warn-text { color: @warn; }
