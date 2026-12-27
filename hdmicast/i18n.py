@@ -320,6 +320,10 @@ _FR_EN: dict[str, str] = {
     "Source audio : {}.": "Audio source: {}.",
     "Source USB détectée : c'est l'audio HDMI embarqué dans le flux du dongle.":
         "USB source detected: this is the HDMI audio embedded in the dongle's stream.",
+    "L'indicateur « micro » de GNOME s'allume pendant la lecture : c'est la captation "
+    "de l'audio HDMI du dongle (entrée USB), nécessaire pour l'entendre — pas le micro du portable.":
+        "GNOME's “microphone” indicator lights up while playing: this is the capture of "
+        "the dongle's HDMI audio (a USB input), needed to hear it — not your laptop's microphone.",
     "Écoute active (type OBS « Monitor and Output ») vers la sortie : {}.":
         "Monitoring on (OBS-style « Monitor and Output ») to the output: {}.",
     "sortie par défaut": "default output",

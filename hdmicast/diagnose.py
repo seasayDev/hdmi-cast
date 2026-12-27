@@ -94,6 +94,8 @@ def audio_advice(enabled: bool, demo: bool, source_name: str, source_desc: str,
         tips.append(("good", tr("Source audio : {}.").format(source_desc or source_name)))
         if "usb" in (source_name + " " + source_desc).lower():
             tips.append(("good", tr("Source USB détectée : c'est l'audio HDMI embarqué dans le flux du dongle.")))
+        tips.append(("info", tr("L'indicateur « micro » de GNOME s'allume pendant la lecture : c'est la captation "
+                                "de l'audio HDMI du dongle (entrée USB), nécessaire pour l'entendre — pas le micro du portable.")))
     if enabled:
         if monitor_on:
             tips.append(("info", tr("Écoute active (type OBS « Monitor and Output ») vers la sortie : {}.").format(sink_desc or tr("sortie par défaut"))))
