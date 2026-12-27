@@ -5,6 +5,6 @@ aperçu, cadrage (recadrage / zoom / position / rotation), gestion du son
 (monitoring) et diffusion plein écran sur l'écran HDMI.
 """
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 APP_ID = "fr.seasay.hdmicast"
 APP_NAME = "HDMI Cast"

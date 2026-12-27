@@ -91,7 +91,7 @@ choice persists in the configuration file. New installs default to Auto:
 3. Press **Écran de diffusion** (or `F11`) to send the picture fullscreen to your TV/projector monitor.
 4. Optional: hit **● Enregistrer** to keep a copy of the match — the broadcast continues undisturbed.
 
-**Without hardware** — `./hdmi-cast --demo` plays an SMPTE test pattern with a 330 Hz tone: everything (framing, audio, recording, projector) can be exercised end to end.
+**Without hardware** — HDMI Cast expects your capture dongle: plug it in, it is auto-detected. (The hidden `--demo` flag still plays an SMPTE test pattern for testing.)
 
 ## The framing toolbox
 

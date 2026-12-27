@@ -505,8 +505,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
         page.append(_title("SOURCE VIDÉO"))
         self.chk_demo = Gtk.CheckButton.new_with_label("Source de démonstration (mire + tonalité)")
-        self.chk_demo.connect("toggled", self._on_demo_toggled)
-        page.append(self.chk_demo)
+        self.chk_demo.set_visible(False)   # retirée de l'interface : le matériel réel est la source
 
         page.append(_label("Dongle de capture (HDMI → USB)", "dim"))
         self.dd_device = _dropdown(["Aucun dongle de capture détecté"])
@@ -549,7 +548,7 @@ class MainWindow(Gtk.ApplicationWindow):
 
         self.card_advice = _card("info")
         page.append(self.card_advice)
-        _fill_advice(self.card_advice, device_advice(None, None, demo=True))
+        _fill_advice(self.card_advice, device_advice(None, None, demo=False))
 
         page.append(_title("ÉCRAN DE DIFFUSION"))
         page.append(_label("Écran cible du plein écran", "dim"))
@@ -797,10 +796,11 @@ class MainWindow(Gtk.ApplicationWindow):
             tab = TAB_NAMES.index(tab) if tab in TAB_NAMES else 0
         self.stack.set_visible_child_name(TAB_NAMES[tab % len(TAB_NAMES)])
 
-        # Démarrer en mode démo ?
-        demo = bool(self.cfg.get("demo", True))
-        if getattr(opts, "demo", False):
-            demo = True
+        # la case de démonstration est masquée : décochée en interface, mais le flag
+        # CLI --demo (test sans matériel) reste prioritaire
+        # la case est masquée dans l'interface : seule la ligne de commande --demo
+        # (tests sans matériel) peut l'activer ; la configuration ne la rappelle plus
+        demo = bool(getattr(opts, "demo", False))
         if getattr(opts, "device", None):
             demo = False
         self.chk_demo.set_active(demo)
@@ -996,7 +996,7 @@ class MainWindow(Gtk.ApplicationWindow):
         if self.engine.running or self._user_playing:
             self._set_status("Source modifiée : cliquez sur « Appliquer » pour redémarrer le flux.")
         else:
-            self._set_status("Source de démonstration activée." if demo else "Source de capture USB sélectionnée.")
+            self._set_status("Source de capture USB sélectionnée.")
 
     def _source_signature(self) -> tuple:
         return quick_signature()
@@ -1050,7 +1050,7 @@ class MainWindow(Gtk.ApplicationWindow):
                     break
             if devs:
                 self.dd_device.set_selected(idx)
-                self.dd_device.set_sensitive(not self.chk_demo.get_active())
+                self.dd_device.set_sensitive(True)
             else:
                 self.dd_device.set_sensitive(False)
         finally:
@@ -1274,8 +1274,8 @@ class MainWindow(Gtk.ApplicationWindow):
             self._set_status("Mode modifié : cliquez sur « Appliquer » pour redémarrer le flux.")
 
     def apply_optimal_mode(self) -> None:
-        if self.chk_demo.get_active() or self.device is None:
-            self._set_status("Le mode optimal s'applique à un dongle de capture réel.")
+        if self.device is None:
+            self._set_status("Aucun dongle de capture sélectionné.")
             return
         choice = choose_optimal_mode(self.device)
         if choice is None:
@@ -1655,7 +1655,7 @@ class MainWindow(Gtk.ApplicationWindow):
             audio_source = DEMO_SOURCE if audio_enabled else None
         else:
             if self.device is None:
-                self._set_status("Aucun dongle de capture sélectionné : branchez-le ou activez la source de démonstration.")
+                self._set_status("Aucun dongle de capture sélectionné : branchez le dongle (HDMI → USB).")
                 return None
             mode = self.current_mode()
             if mode is None:
@@ -1702,7 +1702,7 @@ class MainWindow(Gtk.ApplicationWindow):
         else:
             # lecture en cours : empêcher la mise en veille / le verrouillage
             self._idle_inhibitor.activate("Lecture du flux HDMI en direct")
-            kind = tr("Démonstration") if spec.demo else f"{spec.fourcc} {spec.width}×{spec.height} @ {spec.fps_num}/{spec.fps_den}"
+            kind = (tr("Démonstration") if spec.demo else f"{spec.fourcc} {spec.width}×{spec.height} @ {spec.fps_num}/{spec.fps_den}")
             self._set_status(f"Flux démarré ({kind}" + (" + audio" if spec.has_audio else "") + ").")
             if spec.has_audio and spec.audio_source is None:
                 self._set_status("Flux vidéo démarré, mais aucune source audio n'est sélectionnée (muet).")
@@ -2048,8 +2048,6 @@ class MainWindow(Gtk.ApplicationWindow):
             self._projector.set_status(f"{pill_text} · {info}")
 
     def _format_idle_info(self) -> str:
-        if self.chk_demo.get_active():
-            return tr("Mire de démonstration · 1280×720 · 30 i/s")
         mode = self.current_mode()
         if mode is None:
             if self.device is None:

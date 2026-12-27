@@ -38,7 +38,7 @@ def device_advice(device, mode: dict | None, demo: bool = False) -> list[tuple[s
         return tips
     if device is None:
         tips.append(("warn", tr("Aucun dongle de capture détecté. Branchez le dongle USB (HDMI → USB) puis actualisez.")))
-        tips.append(("info", tr("En attendant, activez « Source de démonstration » pour tester le cadrage et le son.")))
+        tips.append(("info", tr("Le cadrage et le son se règlent une fois le dongle branché et le flux lancé.")))
         return tips
 
     fourcc = (mode or {}).get("fourcc") or ""

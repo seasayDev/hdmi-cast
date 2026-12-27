@@ -283,8 +283,8 @@ _FR_EN: dict[str, str] = {
         "For a Fire Stick: turn the demo off, pick the USB dongle then « Optimal mode ».",
     "Aucun dongle de capture détecté. Branchez le dongle USB (HDMI → USB) puis actualisez.":
         "No capture dongle detected. Plug the USB dongle (HDMI → USB) then rescan.",
-    "En attendant, activez « Source de démonstration » pour tester le cadrage et le son.":
-        "Meanwhile, enable « Demo source » to test framing and sound.",
+    "Le cadrage et le son se règlent une fois le dongle branché et le flux lancé.":
+        "Framing and sound are tuned once the dongle is plugged in and the stream started.",
     "Débit USB inconnu (périphérique interne ou virtuel) : le mode retenu est celui annoncé par le pilote.":
         "Unknown USB speed (internal or virtual device): the advertised mode is used.",
     "Lien {} : MJPEG est le bon choix — le dongle compresse en matériel et GStreamer décode (jpegdec).":
